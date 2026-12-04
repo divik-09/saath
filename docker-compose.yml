@@ -1,0 +1,27 @@
+# Local use.  `docker compose up db` for just Postgres, or `docker compose up` for the whole app on :8000.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: saath
+      POSTGRES_PASSWORD: saath
+      POSTGRES_DB: saath
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saath"]
+      interval: 3s
+      retries: 10
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ENV: dev
+      DEV_LOGIN: "true"
+      DATABASE_URL: postgresql+psycopg://saath:saath@db:5432/saath
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    ports: ["8000:8000"]
+volumes:
+  pgdata:
